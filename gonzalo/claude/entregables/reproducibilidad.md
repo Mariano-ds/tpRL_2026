@@ -13,30 +13,31 @@ Complemento de `reporte.md`: cómo se ejecutaron los experimentos, con qué cód
 
 **Cómo reproducir.**
 1. Abrir la notebook en Google Colab con un entorno de ejecución con GPU.
-2. Importar `modelos.zip` en los archivos de la notebook.
-3. Definir la carpeta de Google Drive para los resultados.
-4. Ejecutar las celdas en orden.
+2. Subir `modelos.zip` a los archivos de la notebook (`/content`).
+3. Ejecutar las celdas en orden. La carpeta de Google Drive para los resultados se define en la celda 1.
 
-La celda de preparación hace tres cosas:
-- Clona el repositorio del TP.
-- Descomprime el ZIP en `2026/tp`, junto a `protocolo/`.
-- Corre los tests.
+Las celdas de preparación, sin numerar y antes de la celda 1:
+- clonan el repositorio del TP;
+- descomprimen `modelos.zip` en `2026/tp`, junto a `protocolo/`;
+- verifican el entorno (GPU y versiones de numpy y pandas);
+- corren los tests.
 
 Los resultados se escriben en Drive (variable `TP_OUTPUTS`). Si la sesión se corta, volver a ejecutar la misma celda retoma desde los checkpoints y evaluaciones ya guardados. Por eso, si se cambia el ZIP después de las corridas, los resultados de Drive no se recalculan solos; cualquier cambio de código posterior a una corrida se registra en la bitácora.
 
 **Celdas y etapas.**
 
-| Celda | Etapa | Partición | Secciones del reporte |
-|---|---|---|---|
-| Preparación | repositorio, ZIP, Drive, GPU, tests | — | este documento |
-| 2 | barridos del DT y de IQL, logs `random` | val | §4.2, §6 |
-| 3 | barrido del DT, logs `mixto` | val | §7 |
-| 4 | hiperparámetros elegidos | val | §4.2, §6, §7 |
-| 5 | corridas finales, logs `random`, 3 semillas | test | §5, §6 |
-| 6 | corridas finales, logs `mixto`, 3 semillas | test | §7 |
-| 7 | tablas, return conditioning, comparación de logs, curvas | — | §5–§7 |
+| Celda | Título en la notebook | Qué hace | Partición | Dónde se usa |
+|---|---|---|---|---|
+| — | (preparación) | repositorio del TP, `modelos.zip`, verificación del entorno, tests | — | este documento |
+| 1 | Configuración: Drive, GPU y función de ejecución | monta Drive, define `TP_OUTPUTS`, exige GPU y define `correr` | — | este documento |
+| 2 | Entrenamiento y validación con logs random | barridos del DT (retorno pedido) y de IQL (γ, τ, β) | val | reporte §4.2 y §6; resultados, Tabla 4 |
+| 3 | Barrido del DT con logs mixto | genera los logs `mixto` y elige el retorno pedido al DT | val | reporte §7; resultados, sección 4 |
+| 4 | Hiperparámetros elegidos en validación | muestra `puntajes.csv` y `elegido.json` de cada barrido | val | resultados, sección 4 |
+| 5 | Corridas finales con logs random (3 semillas, test) | entrena las semillas 1 y 2 y evalúa en test, incluido el barrido de retornos del DT | test | reporte §5 y §6; resultados, Tablas 1, 1b, 1c, 2 y 2b |
+| 6 | Corridas finales con logs mixto (calidad de los logs) | entrena con logs `mixto` y evalúa en test | test | reporte §7; resultados, Tabla 3 |
+| 7 | Reportes y gráficos | genera tablas, gráficos de return conditioning, comparación de logs y curvas | — | resultados, Tablas 1–3 y Figuras 1–3 |
 
-Cada celda ejecuta los módulos de `modelos/` por línea de comandos (`python -m modelos.experimentos …`, `python -m modelos.reporte …`). Su salida queda en la notebook y en `ejecucion.log`, en Drive. Para reproducir sin Colab, los mismos comandos se ejecutan en el mismo orden desde una terminal en `2026/tp`, como se indica en `modelos/README.md`, incluido en el ZIP.
+Las celdas 2, 3, 5, 6 y 7 ejecutan los módulos de `modelos/` por línea de comandos, con la función `correr` de la celda 1 (`python -m modelos.experimentos …`, `python -m modelos.reporte …`). Su salida queda en la notebook y en `ejecucion.log`, en Drive. Para reproducir sin Colab, los mismos comandos se ejecutan en el mismo orden desde una terminal en `2026/tp`, como se indica en `modelos/README.md`, incluido en el ZIP.
 
 **Evaluación por lotes.** DT e IQL se evalúan con un evaluador por lotes (`evaluar_lotes.py`) que reproduce `protocolo.evaluar.evaluate`. Usa las mismas sesiones, los mismos generadores aleatorios por sesión y las mismas funciones de métricas, pero calcula los puntajes de todas las sesiones en una sola llamada al modelo por paso. Los tests verifican la equivalencia:
 - con las líneas base, el resultado es exacto;
