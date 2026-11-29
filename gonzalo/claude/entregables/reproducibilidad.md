@@ -2,27 +2,45 @@
 
 Complemento de `reporte.md`: cómo se ejecutaron los experimentos, con qué código, semillas y versiones, y cuánto tardó cada etapa.
 
-**Código.**
-- Protocolo común (`protocolo/`), usado sin modificar.
-- Código propio en `modelos/`: `comun.py`, `dt.py`, `iql.py`, `entrenar.py`, `evaluar_lotes.py`, `evaluar_modelo.py`, `experimentos.py` y `reporte.py`.
-- Tests en `modelos/tests` (no fuga del DT, alineación entre política y entrenamiento, expectil, gradientes separados, paso terminal y equivalencia del evaluador por lotes). Junto con `protocolo/tests` suman 53 tests, todos aprobados en Colab.
-
 **Qué se entrega.**
-- La notebook ejecutada, con la salida de cada celda.
-- `modelos.zip`, el mismo archivo con el que se generaron los resultados. Se genera con `python -m modelos.empaquetar`, su raíz es `modelos/` y no incluye datos ni checkpoints.
+
+| Entregable | Contenido |
+|---|---|
+| Notebook ejecutada | todas las celdas con su salida: preparación, configuración, barridos, corridas finales, tablas y gráficos |
+| `modelos.zip` | todo el código propio (ver abajo). Es el mismo archivo con el que se generaron los resultados |
+| `reporte.md` | el reporte: problema, protocolo, decisiones, interpretación de la evidencia, comparación DT/IQL, conclusiones y límites |
+| `resultados.md` | tablas de resultados, observaciones de cada tabla y curvas |
+| `figuras/` | las 7 imágenes que muestra `resultados.md` (curvas y gráficos de return conditioning). Sin esta carpeta, las figuras de `resultados.md` no se ven |
+| `exploracion.md` | exploración de los datos |
+| `metricas.md` | explicación de las métricas de evaluación |
+| `reproducibilidad.md` | este documento |
+
+No se entregan los datos ni el código del protocolo, que vienen del repositorio del TP, ni los checkpoints, que quedan en Google Drive.
+
+**Código.**
+- **Repositorio del TP** (lo clona la notebook): datos, protocolo común (`protocolo/`, usado sin modificar) y `requirements.txt`.
+- **`modelos.zip`** (código propio, se sube a la notebook). Su raíz es `modelos/`, así que se descomprime directamente en `2026/tp`, junto a `protocolo/`. No incluye datos, resultados ni checkpoints. Contiene:
+  - `comun.py`, `dt.py`, `iql.py`, `entrenar.py`, `evaluar_lotes.py`, `evaluar_modelo.py`, `experimentos.py` y `reporte.py`;
+  - `empaquetar.py`, que genera el propio ZIP (`python -m modelos.empaquetar`);
+  - `README.md`, con los comandos para ejecutar todo sin la notebook;
+  - `tests/`: no fuga del DT, alineación entre política y entrenamiento, expectil, gradientes separados, paso terminal y equivalencia del evaluador por lotes. Junto con `protocolo/tests` suman 53 tests, todos aprobados en Colab.
 
 **Cómo reproducir.**
 1. Abrir la notebook en Google Colab con un entorno de ejecución con GPU.
-2. Subir `modelos.zip` a los archivos de la notebook (`/content`).
+2. Subir `modelos.zip` a los archivos de la notebook (`/content`). Si no está, la celda que lo descomprime abre un selector para subirlo.
 3. Ejecutar las celdas en orden. La carpeta de Google Drive para los resultados se define en la celda 1.
 
 Las celdas de preparación, sin numerar y antes de la celda 1:
-- clonan el repositorio del TP;
+- clonan el repositorio del TP desde GitHub e instalan sus dependencias;
 - descomprimen `modelos.zip` en `2026/tp`, junto a `protocolo/`;
 - verifican el entorno (GPU y versiones de numpy y pandas);
 - corren los tests.
 
+Al reiniciar el entorno de Colab, `/content` se borra: hay que volver a ejecutar las celdas de preparación y la celda 1, y volver a subir el ZIP.
+
 Los resultados se escriben en Drive (variable `TP_OUTPUTS`). Si la sesión se corta, volver a ejecutar la misma celda retoma desde los checkpoints y evaluaciones ya guardados. Por eso, si se cambia el ZIP después de las corridas, los resultados de Drive no se recalculan solos; cualquier cambio de código posterior a una corrida se registra en la bitácora.
+
+Las corridas del 24/11/2026 tomaron el ZIP de un repositorio del grupo; después la notebook pasó a usar el ZIP subido a sus propios archivos. El `modelos.zip` que se entrega tiene que ser el mismo archivo que se usó en esas corridas. [VERIFICAR antes de entregar que el ZIP entregado coincide con el usado en las corridas.]
 
 **Celdas y etapas.**
 
