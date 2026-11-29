@@ -10,10 +10,12 @@ Complemento de `reporte.md`: cómo se ejecutaron los experimentos, con qué cód
 | `modelos.zip` | todo el código propio (ver abajo). Es el mismo archivo con el que se generaron los resultados |
 | `reporte.md` | el reporte: problema, protocolo, decisiones, interpretación de la evidencia, comparación DT/IQL, conclusiones y límites |
 | `resultados.md` | tablas de resultados, observaciones de cada tabla y curvas |
-| `figuras/` | las 7 imágenes que muestra `resultados.md` (curvas y gráficos de return conditioning). Sin esta carpeta, las figuras de `resultados.md` no se ven |
+| ZIP con `figuras/` | la carpeta `figuras/` con las 7 imágenes que muestra `resultados.md`: curvas del DT y de IQL y gráficos de return conditioning |
 | `exploracion.md` | exploración de los datos |
 | `metricas.md` | explicación de las métricas de evaluación |
 | `reproducibilidad.md` | este documento |
+
+El ZIP de las figuras tiene que descomprimirse en la misma carpeta que los archivos Markdown, de modo que quede `figuras/` junto a `resultados.md`. Así funcionan las rutas de las imágenes (`figuras/<nombre>.png`); si no, las figuras de `resultados.md` no se ven. Este ZIP no hace falta para reproducir los experimentos: la notebook vuelve a generar las imágenes en Drive, en la celda 7.
 
 No se entregan los datos ni el código del protocolo, que vienen del repositorio del TP, ni los checkpoints, que quedan en Google Drive.
 
