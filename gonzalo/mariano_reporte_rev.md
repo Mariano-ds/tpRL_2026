@@ -17,9 +17,9 @@ TODO - Presente brevemente el problema y el objetivo del trabajo. Explique, en p
 
 ### Conjunto de datos
 
-Para abordar el trabajo se utilizó el conjunto de datos sintéticos de Netflix con 8 grupos, con su respectiva partición de entrenamiento, subdividida en `train` y `val`, y `test`. Cada entrada del dataset de entrenamiento original representa un único usuario identificable con su ID, asociado a un grupo específico. Se da la cantidad de ítems valorados, es decir de películas calificadas, la lista con el identificador de los ítems y una lista con las valoraciones asociadas. Cada usuario valora una cantidad distinta de películas distintas. 16.000 usuarios sintéticos (2.000 por grupo) y 752 películas, de los cuales 14.600 se usan en `train` y 1.600 en `val`.
+Para abordar el trabajo se utilizó el conjunto de datos sintéticos de Netflix con 8 grupos, con su respectiva partición de entrenamiento, subdividida en `train` y `val`, y `test`. Cada entrada del dataset de entrenamiento original representa un único usuario identificable con su ID, asociado a un grupo específico. Se da la cantidad de ítems valorados, es decir de películas calificadas, la lista con el identificador de los ítems y una lista con las valoraciones asociadas. Cada usuario valora una cantidad distinta de películas distintas. 16.000 usuarios sintéticos (2.000 por grupo) y 752 películas, de los cuales 14.400 se usan en `train` y 1.600 en `val`.
 
-Usando esta estructura inicial se pasa a una tabla en formato largo, en la que cada interacción es una entrada. Aquí cada fila tiene asociada una única película y calificación. Esta tabla tiene 1.615.959 entradas y 5 columnas, y es la que se usará para el resto del trabajo.
+Usando esta estructura inicial se pasa a una tabla en formato largo, en la que cada interacción es una entrada. Aquí cada fila tiene asociada una única película y calificación. Los 16.000 usuarios suman 1.797.612 interacciones: 1.615.959 corresponden a los 14.400 usuarios de `train` y 181.653 a los 1.600 de `val`. La tabla de `train` (1.615.959 entradas y 5 columnas) es la que se usa para el resto del trabajo.
 
 Por otro lado, hay 1.600 usuarios en el conjunto de `test` con un rating para cada ítem del catálogo, guardados en el orden de los IDs. Los identificadores de estos usuarios no guardan relación alguna con los usuarios del dataset `train` o `val`. También se pasó esta tabla a formato largo, para discriminar cada interacción. 
 
@@ -43,17 +43,17 @@ La formulación matemática específica del contexto es la siguiente:
 | Recompensa r_t | el rating que el usuario le da al ítem mostrado |
 | Transición | se agrega (a_t, r_t) al historial |
 | Horizonte | 20 pasos; el último es terminal |
-| Descuento γ | a elegir; el retorno evaluado es la suma sin descontar |
+| Descuento γ | el DT no usa γ; en IQL se compara γ = 0 con γ = 0,9. El retorno evaluado es la suma sin descontar |
 
 ### Protocolo de evaluación
 
 Para garantizar una comparación justa y reproducible entre enfoques modelos de RL offline y líneas base, los experimentos emplean un protocolo común de simulación controlada. Este entorno evalúa cada política mediante sesiones secuenciales de 20 pasos sin repetición (H = 20), donde el agente puntúa los ítems disponibles y recibe como recompensa la valoración real oculta del ítem elegido. Su aplicación se rige por tres pautas clave:
 
-1. **Escenarios de evaluación:** Se miden tres condiciones: grupo visible sin historial (warmup = 0, personalización por segmento), grupo oculto sin historial (cold-start estricto) y con un historial inicial aleatorio de 5 ítems (warmup = 5), contabilizando métricas solo en los pasos decididos por el agente.
+1. **Escenarios de evaluación:** El protocolo define tres condiciones: grupo visible sin historial (warmup = 0, personalización por segmento), grupo oculto sin historial (cold-start estricto) y un historial inicial aleatorio de 5 ítems (warmup = 5), que no es cold-start. En este trabajo la condición con warmup = 5 se evalúa con grupo visible y con grupo oculto, así que cada política se mide en cuatro condiciones. Las métricas cuentan solo los pasos decididos por el agente.
 
-2. **Partición y sesgos:** Los usuarios de entrenamiento se dividen en `90 %` para ajuste y `10 %` para validación (donde se seleccionan hiperparámetros), reservando test para una única evaluación final. Además, se evalúa la robustez tanto sobre registros uniformes como sobre logs sesgados de un sistema anterior (mixto y experto).
+2. **Partición y sesgos:** Los usuarios de entrenamiento se dividen en `90 %` para ajuste y `10 %` para validación (donde se seleccionan hiperparámetros), reservando test para una única evaluación final. Además, se evalúa la robustez tanto sobre registros uniformes como sobre logs sesgados de un sistema anterior (preset `mixto`).
 
-3. **Métricas y referencias:** Se prioriza el `retorno normalizado` (escalado entre 0 para una política aleatoria y 1 para el oráculo), complementado con `hit_rate` (valoración mayor o igual a 4) y métricas de ranking (`ndcg@10`, `precision@10`).
+3. **Métricas y referencias:** Se prioriza el `retorno normalizado` (escalado entre 0 para una política aleatoria y 1 para el oráculo), complementado con `hit_rate` (fracción de recomendaciones con valoración mayor o igual a 4) y con `ndcg@10`, una métrica de ranking del primer paso. El protocolo también calcula `precision@10`, pero no se reporta.
 
 Se utilizan las siguientes líneas base para la evaluación de modelos:
 
@@ -68,9 +68,9 @@ Se utilizan las siguientes líneas base para la evaluación de modelos:
 
 ### Decision Transformer (DT)
 
-El _Decision Transformer_ (DT; Chen et al., 2021) reformula el aprendizaje por refuerzo offline como un problema de modelado de secuencias supervisado, prescindiendo de funciones de valor, bootstrapping o maximización sobre acciones. En lugar de estimar valores futuros, modela cada episodio como una secuencia causal de tripletas (`R̂_t, s_t, a_t`) —retorno acumulado restante, estado observado y acción ejecutada— entrenada mediante atención causal para predecir el ítem `a_t` directamente desde la salida del token `s_t` (sin acceso a `a_t` ni a la recompensa futura `r_t`, evitando fugas de información). Para estructurar esta entrada, combina proyecciones lineales para `R̂_t`, tablas de embeddings para los ítems, codificaciones de paso temporal `t` y tipo de token, además de enmascarar con `-∞` los logits de los ítems ya mostrados en `a_0 ... a_{t-1}` para impedir repeticiones.
+El _Decision Transformer_ (DT; Chen et al., 2021) reformula el aprendizaje por refuerzo offline como un problema de modelado de secuencias supervisado, prescindiendo de funciones de valor, bootstrapping o maximización sobre acciones. En lugar de estimar valores futuros, modela cada episodio como una secuencia causal de tripletas (`R̂_t, s_t, a_t`) —retorno acumulado restante, estado observado y acción ejecutada— entrenada mediante atención causal, con una máscara causal de 3T × 3T, para predecir el ítem `a_t` directamente desde la salida del token `s_t` (sin acceso a `a_t` ni a la recompensa futura `r_t`, evitando fugas de información). Para estructurar esta entrada, combina proyecciones lineales para `R̂_t`, un token de estado `s_t` formado por el embedding del grupo (o de "desconocido", si está oculto) y el rating revelado en el paso anterior, tablas de embeddings para los ítems y codificaciones de paso temporal `t` y tipo de token, además de enmascarar con `-∞` los logits de los ítems ya mostrados en `a_0 ... a_{t-1}` para impedir repeticiones.
 
-Su importancia radica en que permite entrenar un recomendador directamente sobre registros históricos estáticos y modular su desempeño en inferencia: al condicionar al modelo con un retorno objetivo elevado, este imita los patrones de las trayectorias más exitosas presentes en los datos para maximizar la satisfacción del usuario sin necesidad de exploración en línea.
+Su importancia radica en que permite entrenar un recomendador directamente sobre registros históricos estáticos y modular su comportamiento en inferencia: el retorno objetivo es una condición de entrada, no una garantía. Al condicionarlo con un retorno alto, el modelo intenta reproducir lo que hacían las trayectorias de retorno alto presentes en los datos. Esto funciona solo dentro del soporte de retornos observados en entrenamiento, y solo personaliza si en los logs esas trayectorias se distinguen por las acciones elegidas para cada grupo.
 
 ### Implicit Q-Learning (IQL)
 
