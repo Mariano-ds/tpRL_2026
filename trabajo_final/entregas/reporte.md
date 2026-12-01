@@ -14,7 +14,7 @@ Se entrenaron un Decision Transformer (DT) y un Implicit Q-Learning (IQL) con lo
 - **Logs originales (aleatorios).** Ningún modelo supera a `group_mean` ni a `group_posterior`. El DT empata con `item_mean` y casi no distingue entre grupo visible y oculto: no personaliza. IQL sí personaliza, y su mejor variante es el **máximo de Q con γ = 0**, que supera a π.
 - **Return conditioning.** El DT sigue al retorno pedido casi sobre la diagonal hasta unos 80 y después se satura, aunque se le pidan valores fuera del soporte de train. Cada grupo tiene su propio techo y, a veces, su propio piso.
 - **Logs `mixto`.** Con grupo visible mejoran el DT e IQL π, que queda empatado con `group_mean`. Todas las variantes superan al sistema que generó los datos, algo que también logra `popularity`. El sesgo de selección cambia las líneas base, y el máximo de Q con γ = 0,9 colapsa con grupo oculto, un síntoma típico de error de extrapolación.
-- **γ = 0 frente a γ = 0,9.** γ > 0 no aporta en ninguna condición: en este generador no hay valor secuencial que aprender.
+- **γ = 0 frente a γ = 0,9.** γ > 0 sólo agrega bootstrapping y su error. El único valor secuencial es la información que se gana sobre el grupo.
 
 ---
 
@@ -268,9 +268,10 @@ En las dos situaciones, el DT da un control explícito del retorno que ninguna v
 - El DT sigue al retorno pedido dentro del soporte y se satura arriba. Cada grupo tiene su propio techo y algunos tienen piso, así que el soporte relevante es el de cada grupo, no el global.
 - Con logs de un sistema anterior, ambos superan con amplitud a ese sistema y quedan a la par de `group_mean`.
 - Ninguno aprendió a inferir el grupo durante la sesión como lo hace `group_posterior`. Este es el principal margen de mejora.
+- La comparación γ = 0 frente a γ = 0,9 no es sólida, ya que en el primer caso se obtiene un valor convergente mientras que con γ = 0,9 Q y V siguen creciendo al final de las 10 épocas usadas. Esto sesga la comparación. Para obtener un resultado robusto, es necesario aumentar el número de épocas hasta estabilizar Q y V.
 
 **Límites.**
-- **Datos y simulador:** los datos son sintéticos y el rating depende solo del grupo y del ítem, sin efectos de orden. Por eso hay poco valor secuencial y γ > 0 no puede aportar. Además, el simulador usa usuarios de test con ratings completos y no modela abandono, así que los resultados miden retorno simulado y no comportamiento real.
+- **Datos y simulador:** los datos son sintéticos y el rating depende solo del grupo y del ítem, sin efectos de orden. Los modelos entrenados no aprovechan el valor secuencial generado. Además, el simulador usa usuarios de test con ratings completos y no modela abandono, así que los resultados miden retorno simulado y no comportamiento real.
 - **Selección e incertidumbre:**
   - La selección en validación es aproximada, porque su catálogo difiere del de test.
   - Los hiperparámetros de IQL para `mixto` se tomaron del barrido con `random`.
