@@ -23,7 +23,7 @@ El conjunto de test tiene 1.600 usuarios nuevos (200 por grupo), con rating para
 La exploración de los datos arrojó los siguientes hechos, que se usan en el resto del trabajo:
 
 - **La política de registro no informa sobre la calidad.** El rating medio es constante a lo largo de la trayectoria y la correlación entre la frecuencia de un ítem y su rating medio es −0,04.
-- **Los grupos difieren en escala.** El rating medio va de 2,12 (grupo 7) a 4,16 (grupo 4), con orden de generosidad 4 > 0 > 1 ≈ 6 > 2 > 5 ≈ 3 > 7.
+- **Los grupos difieren en escala.** El rating medio va de 2,12 (grupo 7) a 4,16 (grupo 4).
 - **Los grupos difieren en gustos.** La correlación entre los ratings medios por ítem de cada par de grupos es siempre positiva pero moderada (0,33 a 0,81). Hay dos bloques de grupos parecidos, {0, 1, 3} y {0, 2, 4, 6}, con el grupo 0 como puente; los grupos 5 y 7 son los más distintos.
 
 De ello se desprenden dos propiedades centrales: dos usuarios del mismo grupo tienen los mismos gustos esperados, y el rating de un ítem no depende de qué otros ítems vio antes el usuario. Por lo tanto, con logs uniformes las acciones registradas no dependen del grupo, y el único valor secuencial posible es la información que se gana sobre el grupo. Conocer el grupo equivale a saber casi todo lo que puede saberse del usuario, y el retorno crudo depende tanto de él que se justifica una métrica normalizada.
