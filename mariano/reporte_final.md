@@ -1,5 +1,11 @@
 # Recomendación con RL offline sobre logs de Netflix: Decision Transformer e Implicit Q-Learning frente a líneas base simples
 
+Diplomatura en Ciencia de Datos 2026 · Optativa Aprendizaje por Refuerzo
+
+BAGGINI, Mariano; LESCANO, Juliana; PEREZ, Gonzalo 
+
+---
+
 ## RESUMEN
 
 Este trabajo evalúa si un Decision Transformer (DT) y un Implicit Q-Learning (IQL), entrenados con logs de Netflix (3 semillas por modelo), pueden construir un recomendador competitivo frente a baselines simples. La evaluación usa sesiones simuladas de 20 pasos en cuatro condiciones (grupo visible u oculto, warm-up 0 o 5). Con los logs originales (aleatorios), ningún modelo supera a `group_mean` ni a `group_posterior`: el DT empata con `item_mean` y no personaliza, mientras que IQL sí lo hace, con su mejor variante en el máximo de Q con $\gamma = 0$. El DT sigue el retorno pedido hasta unos 80 y luego se satura. Con logs `mixto`, ambos superan ampliamente al sistema generador de los datos, e IQL π queda empatado con `group_mean`. El máximo de Q con $\gamma = 0{,}9$ colapsa con grupo oculto, síntoma de error de extrapolación.
