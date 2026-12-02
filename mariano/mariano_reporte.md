@@ -377,7 +377,7 @@ Las métricas secundarias ordenan las políticas igual. Por ejemplo, con grupo v
 
 **Diseño.** Se pidieron nueve retornos:
 - los percentiles 10, 25, 50, 75, 90 y 99 de los retornos de los episodios de train: 46, 57, 65, 73, 81 y 89;
-- el máximo de train, 97 [VERIFICAR la correspondencia exacta percentil–valor];
+- el máximo de train, 97;
 - dos valores fuera del soporte: 107 y 117.
 
 El retorno pedido se eligió en validación con el promedio de las cuatro condiciones. Ganó R̂ = 117 (0,566), en empate práctico con 107 (0,566) y 97 (0,564). En test se evaluó el barrido completo con las 3 semillas. Con warm-up se compara `full_return` (los 20 pasos), porque el objetivo se refiere a la sesión completa.
@@ -498,25 +498,24 @@ En las dos situaciones, el DT da un control explícito del retorno que ninguna v
 - **Salidas:** `TP_OUTPUTS=/content/drive/MyDrive/tp_rl_2026/outputs/modelos`. Contiene los checkpoints, las curvas sin recortes (`curvas.png` en cada corrida), las evaluaciones (`sesiones.csv`, `resumen*.csv`) y las selecciones (`barridos/*/elegido.json`).
 - **Semillas:** entrenamiento {0, 1, 2}; sesiones de evaluación {0, 1, 2}; partición train/validación con semilla 0.
 
-### B. Tablas completas
-
-[COMPLETAR: pegar las tablas de hit rate y NDCG@10 para logs `random` y `mixto`, generadas por `modelos.reporte tabla` (`final/tabla_*.md`).]
-
-### C. Barrido del DT con logs `mixto` (validación)
+### B. Barrido del DT con logs `mixto` (validación)
 
 | Pedido | 57 | 67 | 77 | 84 | 89 | 95 | **99** | 109 | 119 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Promedio de las 4 condiciones | −0,160 | 0,116 | 0,378 | 0,517 | 0,574 | 0,597 | **0,598** | 0,596 | 0,593 |
 
-### D. Bitácora de decisiones y contribuciones
+### C. Bitácora de decisiones y contribuciones
 
 [COMPLETAR: integrantes, contribuciones de cada uno y decisiones verificadas, con fecha.]
 
-### E. Uso de IA
+### D. Uso de IA
 
-Las celdas de acceso al repositorio y el código de los análisis de la exploración se elaboraron con Claude. [COMPLETAR: qué partes generó, qué se verificó (tests de no fuga, coincidencia de las líneas base con la tabla del protocolo, revisión de máscaras y alineación) y cómo.]
+Las celdas de acceso al repositorio y el código de los análisis de la exploración se elaboraron con Claude. 
+Se verificaron las celdas con indicación de completar explícitamente con Claude: test de no fuga, esqueleto de modelos DT e IQL. Además se revisó la implementación de máscaras y alineación de modelos. Finalmente se usó para estructurar el trabajo en su versión final para que sea modular y fácil de seguir. 
 
-### F. Referencias
+Inicialmente se interactuó via prompt con Claude para ir completando de a una celda a la vez. Luego de múltiples correcciones se acumularon errores de compatibilidad entre versiones de código en distintas celdas, problema que demoraba resolver a mano. Se cambió a un uso agéntico de Claude para compatibilizar las porciones de código generadas antes y darle mejor estructura al proyecto.
+
+### E. Referencias
 
 - Chen et al. (2021). *Decision Transformer: Reinforcement Learning via Sequence Modeling.* NeurIPS.
 - Kostrikov, Nair y Levine (2022). *Offline Reinforcement Learning with Implicit Q-Learning.* ICLR.
