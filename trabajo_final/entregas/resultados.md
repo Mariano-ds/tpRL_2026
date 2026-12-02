@@ -4,6 +4,7 @@ Tablas y curvas de resultados que acompañan a `reporte.md`. Dataset Netflix, ev
 
 - **Formato:** los modelos se reportan como media ± desvío entre 3 semillas de entrenamiento. El IC 95 % por usuario se indica en cada tabla, por separado. Las líneas base son deterministas o no dependen del entrenamiento, así que no tienen desvío entre semillas.
 - **Políticas:** DT con el retorno pedido elegido en val (R̂ = 117 con logs `random`, R̂ = 99 con `mixto`). IQL con τ = 0,7 y β = 10, γ ∈ {0; 0,9}, evaluado con π y con el máximo de Q.
+- **Corrida:** 01/12/2026, con el código corregido (recorte de gradientes por red en IQL; ver `reproducibilidad.md`). El DT y las líneas base dan exactamente lo mismo que en la corrida anterior; cambian solo los resultados de IQL.
 - **Fuente:** los archivos de `TP_OUTPUTS/netflix_<logs>/` que genera la notebook. La evaluación en test sale de las celdas 5 y 6 (`final/test/seed<k>/sesiones.csv`); las tablas, gráficos y curvas, de la celda 7 (`final/tabla_*.md`, `final/tabla_por_grupo.csv`, `final/return_conditioning*.csv`, `curvas.png`); la selección en validación (Tabla 4), de las celdas 2 y 3. El IC por usuario del return conditioning (Tabla 2) no lo genera ninguna celda: se calculó aparte desde `sesiones.csv`. El detalle de cada celda está en `reproducibilidad.md`.
 
 ---
@@ -20,10 +21,10 @@ Tablas y curvas de resultados que acompañan a `reporte.md`. Dataset Netflix, ev
 | `group_mean` | **0,742** | 0,689 | **0,749** | 0,705 |
 | `group_posterior` | **0,742** | **0,707** | **0,749** | **0,729** |
 | DT (R̂ = 117) | 0,683 ± 0,002 | 0,676 ± 0,011 | 0,700 ± 0,002 | 0,695 ± 0,002 |
-| IQL π, γ = 0 | 0,703 ± 0,006 | 0,643 ± 0,007 | 0,708 ± 0,004 | 0,687 ± 0,003 |
-| IQL máx. Q, γ = 0 | 0,728 ± 0,002 | 0,669 ± 0,010 | 0,736 ± 0,004 | 0,694 ± 0,007 |
-| IQL π, γ = 0,9 | 0,702 ± 0,005 | 0,653 ± 0,009 | 0,705 ± 0,006 | 0,674 ± 0,005 |
-| IQL máx. Q, γ = 0,9 | 0,700 ± 0,006 | 0,643 ± 0,018 | 0,711 ± 0,003 | 0,675 ± 0,014 |
+| IQL π, γ = 0 | 0,704 ± 0,006 | 0,653 ± 0,010 | 0,708 ± 0,005 | 0,693 ± 0,004 |
+| IQL máx. Q, γ = 0 | 0,728 ± 0,002 | 0,683 ± 0,004 | 0,737 ± 0,003 | 0,701 ± 0,003 |
+| IQL π, γ = 0,9 | 0,703 ± 0,004 | 0,645 ± 0,009 | 0,707 ± 0,004 | 0,675 ± 0,004 |
+| IQL máx. Q, γ = 0,9 | 0,701 ± 0,006 | 0,652 ± 0,012 | 0,713 ± 0,004 | 0,679 ± 0,009 |
 
 **Tabla 1b. Métricas secundarias, logs `random`, warm-up 0** (media ± desvío entre semillas; IC por usuario ±0,006–0,009). El NDCG@10 se mide solo en el primer paso: es un ranking estático y no depende del feedback de la sesión.
 
@@ -35,23 +36,23 @@ Tablas y curvas de resultados que acompañan a `reporte.md`. Dataset Netflix, ev
 | `group_mean` | **0,918** | 0,894 | **0,936** | 0,924 |
 | `group_posterior` | **0,918** | **0,896** | **0,936** | **0,924** |
 | DT | 0,886 ± 0,002 | 0,882 ± 0,006 | 0,915 ± 0,004 | 0,880 ± 0,039 |
-| IQL π, γ = 0 | 0,887 ± 0,002 | 0,847 ± 0,007 | 0,890 ± 0,001 | 0,894 ± 0,004 |
-| IQL máx. Q, γ = 0 | 0,914 ± 0,001 | 0,872 ± 0,007 | 0,931 ± 0,001 | 0,918 ± 0,001 |
-| IQL π, γ = 0,9 | 0,891 ± 0,005 | 0,859 ± 0,009 | 0,887 ± 0,005 | 0,837 ± 0,009 |
-| IQL máx. Q, γ = 0,9 | 0,902 ± 0,005 | 0,858 ± 0,010 | 0,916 ± 0,003 | 0,911 ± 0,012 |
+| IQL π, γ = 0 | 0,887 ± 0,002 | 0,855 ± 0,009 | 0,888 ± 0,001 | 0,895 ± 0,004 |
+| IQL máx. Q, γ = 0 | 0,914 ± 0,001 | 0,882 ± 0,004 | 0,930 ± 0,001 | 0,920 ± 0,002 |
+| IQL π, γ = 0,9 | 0,891 ± 0,006 | 0,853 ± 0,008 | 0,889 ± 0,003 | 0,848 ± 0,008 |
+| IQL máx. Q, γ = 0,9 | 0,903 ± 0,005 | 0,862 ± 0,007 | 0,916 ± 0,005 | 0,910 ± 0,011 |
 
 **Observaciones de las Tablas 1 y 1b** (interpretación en `reporte.md`, sección 5).
 
 - **Líneas base.** `group_posterior` es la mejor política en las cuatro condiciones; con grupo visible empata con `group_mean`. `popularity` queda por debajo del azar: −0,058 (IC ±0,007) sin warm-up y −0,117 con warm-up 5.
 - **DT.** Visible 0,683 y oculto 0,676. Frente a `item_mean` la diferencia es −0,006, del orden del IC por usuario (±0,005).
-- **IQL.** El máximo de Q con γ = 0 es el mejor modelo con grupo visible (con y sin warm-up), a 0,014 de `group_mean` sin warm-up, y supera a π con γ = 0 en las cuatro condiciones. Con grupo oculto, el mejor modelo es el DT. π con γ = 0 supera a `item_mean` por 0,014 con grupo visible y queda 0,046 por debajo con grupo oculto.
+- **IQL.** El máximo de Q con γ = 0 es el mejor modelo en las cuatro condiciones: a 0,014 de `group_mean` con grupo visible, y por encima del DT con grupo oculto (0,683 frente a 0,676 sin warm-up; 0,701 frente a 0,695 con warm-up 5). Supera a π con γ = 0 en las cuatro condiciones. π con γ = 0 supera a `item_mean` por 0,015 con grupo visible y queda 0,036 por debajo con grupo oculto.
 - **Grupo oculto.** Ningún modelo supera a `item_mean` (0,689 sin warm-up y 0,705 con warm-up 5) ni a `group_posterior` (0,707 y 0,729).
 - **γ = 0 frente a γ = 0,9.**
-  - Con π: con grupo visible, con o sin warm-up, la diferencia es menor que la dispersión entre semillas. Con grupo oculto, γ = 0,9 rinde 0,010 más sin warm-up (del orden de la dispersión) y γ = 0 rinde 0,013 más con warm-up 5 (por encima).
-  - Con el máximo de Q: γ = 0,9 rinde 0,028 menos con grupo visible y su desvío entre semillas llega a 0,018.
-- **Métricas secundarias (Tabla 1b).** Ordenan igual que el normalizado en los extremos (`group_mean` y `group_posterior` arriba, `popularity` abajo), pero no en el medio. Con grupo visible, IQL π supera a `item_mean` en normalizado y queda por debajo en hit rate (0,887 frente a 0,894) y en NDCG@10 (0,890 frente a 0,924). El NDCG@10 del DT con grupo oculto tiene el mayor desvío entre semillas de la tabla (±0,039).
+  - Con π: con grupo visible, con o sin warm-up, la diferencia es ≤ 0,001. Con grupo oculto, γ = 0 rinde 0,008 más sin warm-up (dentro de la dispersión entre semillas) y 0,018 más con warm-up 5 (por encima). γ = 0,9 no rinde más en ninguna condición.
+  - Con el máximo de Q: γ = 0,9 rinde entre 0,022 y 0,031 menos en las cuatro condiciones, y su desvío entre semillas llega a 0,012.
+- **Métricas secundarias (Tabla 1b).** Ordenan igual que el normalizado en los extremos (`group_mean` y `group_posterior` arriba, `popularity` abajo), pero no en el medio. Con grupo visible, IQL π supera a `item_mean` en normalizado y queda por debajo en hit rate (0,887 frente a 0,894) y en NDCG@10 (0,888 frente a 0,924). El NDCG@10 del DT con grupo oculto tiene el mayor desvío entre semillas de la tabla (±0,039).
 
-**Tabla 1c. Normalizado por grupo, logs `random`, warm-up 0** (media de 3 semillas). Cada grupo tiene 200 usuarios, así que el IC por usuario es más ancho que en el agregado: de ±0,008 a ±0,017. El desvío entre semillas de los modelos es ≤ 0,016 con grupo visible y ≤ 0,026 con grupo oculto. Diferencias menores a ≈ 0,02 entre celdas no son concluyentes. Fuente: `final/tabla_por_grupo.csv`.
+**Tabla 1c. Normalizado por grupo, logs `random`, warm-up 0** (media de 3 semillas). Cada grupo tiene 200 usuarios, así que el IC por usuario es más ancho que en el agregado: de ±0,007 a ±0,019. El desvío entre semillas de los modelos es ≤ 0,016 con grupo visible y ≤ 0,027 con grupo oculto. Diferencias menores a ≈ 0,02 entre celdas no son concluyentes. Fuente: `final/tabla_por_grupo.csv`.
 
 | Política | g0 | g1 | g2 | g3 | g4 | g5 | g6 | g7 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -59,23 +60,22 @@ Tablas y curvas de resultados que acompañan a `reporte.md`. Dataset Netflix, ev
 | `item_mean` | 0,772 | 0,714 | 0,637 | 0,647 | 0,714 | 0,735 | 0,697 | 0,593 |
 | `group_mean` | **0,793** | **0,767** | **0,679** | **0,683** | **0,854** | **0,780** | **0,767** | **0,616** |
 | DT | 0,771 | 0,722 | 0,635 | 0,632 | 0,700 | 0,725 | 0,701 | 0,575 |
-| IQL π, γ = 0 | 0,780 | 0,760 | 0,662 | 0,630 | 0,833 | 0,688 | 0,741 | 0,534 |
-| IQL máx. Q, γ = 0 | 0,778 | 0,762 | 0,673 | 0,677 | 0,798 | 0,772 | 0,754 | 0,615 |
+| IQL π, γ = 0 | 0,788 | 0,757 | 0,666 | 0,631 | 0,828 | 0,692 | 0,735 | 0,534 |
+| IQL máx. Q, γ = 0 | 0,778 | 0,758 | 0,675 | 0,677 | 0,801 | 0,772 | 0,753 | 0,612 |
 | *Grupo oculto* | | | | | | | | |
 | `item_mean` | **0,772** | 0,714 | 0,637 | 0,647 | 0,714 | **0,735** | 0,697 | 0,593 |
 | `group_posterior` | 0,769 | **0,728** | **0,638** | **0,651** | 0,801 | 0,734 | **0,727** | **0,605** |
 | DT | 0,757 | 0,707 | 0,636 | 0,625 | 0,697 | 0,720 | 0,694 | 0,574 |
-| IQL π, γ = 0 | 0,714 | 0,677 | 0,608 | 0,565 | **0,807** | 0,607 | 0,644 | 0,524 |
-| IQL máx. Q, γ = 0 | 0,719 | 0,683 | 0,634 | 0,626 | 0,763 | 0,684 | 0,677 | 0,567 |
+| IQL π, γ = 0 | 0,716 | 0,682 | 0,615 | 0,589 | **0,808** | 0,625 | 0,651 | 0,540 |
+| IQL máx. Q, γ = 0 | 0,746 | 0,704 | 0,642 | 0,629 | 0,757 | 0,707 | 0,698 | 0,578 |
 
 **Observaciones de la Tabla 1c** (interpretación en `reporte.md`, sección 5).
 
 - **Ganancia de personalizar:** `group_mean` supera a `item_mean` entre 0,02 (grupos 0 y 7) y 0,14 (grupo 4).
 - **DT:** difiere de `item_mean` entre −0,018 y +0,008 según el grupo, y queda por debajo de `group_mean` en todos.
-- **Máximo de Q con γ = 0:** queda a ≤ 0,015 de `group_mean` en siete grupos; en el grupo 4, a 0,056.
+- **Máximo de Q con γ = 0:** queda a ≤ 0,015 de `group_mean` en siete grupos; en el grupo 4, a 0,053.
 - **π con γ = 0, grupo visible:** es el mejor modelo en los grupos 4 y 0, y el peor en los grupos 5 (por debajo de `item_mean`) y 7.
-- **Grupo oculto:** en el grupo 4, π supera a `group_posterior` (0,807 frente a 0,801). En los otros siete grupos queda entre 0,03 y 0,13 por debajo de `item_mean`. El máximo de Q muestra el mismo patrón, más atenuado: +0,05 sobre `item_mean` en el grupo 4 y −0,05 en el grupo 5.
-
+- **Grupo oculto:** en el grupo 4, π supera a `group_posterior` (0,808 frente a 0,801). En los otros siete grupos queda entre 0,02 y 0,11 por debajo de `item_mean`. El máximo de Q muestra el mismo patrón, más atenuado: +0,04 sobre `item_mean` en el grupo 4 y −0,03 en el grupo 5.
 
 ---
 
@@ -142,23 +142,22 @@ Tablas y curvas de resultados que acompañan a `reporte.md`. Dataset Netflix, ev
 | `group_posterior` | **0,741** | **0,705** | **0,750** | **0,727** |
 | `sistema_anterior_eps0` | 0,593 | 0,542 | 0,595 | 0,546 |
 | DT (R̂ = 99) | 0,729 ± 0,002 | 0,683 ± 0,006 | 0,740 ± 0,003 | 0,694 ± 0,006 |
-| IQL π, γ = 0 | 0,737 ± 0,002 | 0,667 ± 0,010 | 0,747 ± 0,002 | 0,704 ± 0,005 |
-| IQL máx. Q, γ = 0 | 0,730 ± 0,004 | 0,673 ± 0,007 | 0,741 ± 0,004 | 0,690 ± 0,008 |
-| IQL π, γ = 0,9 | 0,735 ± 0,001 | 0,677 ± 0,002 | 0,745 ± 0,002 | 0,702 ± 0,007 |
-| IQL máx. Q, γ = 0,9 | 0,706 ± 0,006 | **0,580 ± 0,030** | 0,719 ± 0,004 | 0,646 ± 0,016 |
+| IQL π, γ = 0 | 0,736 ± 0,001 | 0,656 ± 0,005 | 0,746 ± 0,001 | 0,702 ± 0,004 |
+| IQL máx. Q, γ = 0 | 0,731 ± 0,005 | 0,656 ± 0,023 | 0,741 ± 0,005 | 0,683 ± 0,013 |
+| IQL π, γ = 0,9 | 0,737 ± 0,001 | 0,667 ± 0,007 | 0,744 ± 0,003 | 0,701 ± 0,005 |
+| IQL máx. Q, γ = 0,9 | 0,712 ± 0,007 | **0,574 ± 0,022** | 0,726 ± 0,005 | 0,645 ± 0,017 |
 
 **Observaciones de la Tabla 3** (interpretación en `reporte.md`, sección 7). Las comparaciones con logs `random` se hacen contra la Tabla 1.
 
-- **Cambios respecto de logs `random`, grupo visible:** `popularity` pasa de −0,058 a 0,688; `item_mean` baja 0,017; `group_mean` casi no cambia; el DT sube 0,046. IQL π supera al DT por 0,008 (más que la dispersión entre semillas) y queda a 0,004 de `group_mean`, dentro del IC.
-- **Frente al sistema anterior:** el DT y las variantes de π lo superan por 0,12 o más en todas las condiciones. El margen más chico es el del máximo de Q con γ = 0,9 y grupo oculto: 0,04. Todas las líneas base, salvo `random`, también lo superan.
-- **Máximo de Q con γ = 0,9, grupo oculto:** 0,580, con el mayor desvío entre semillas de la tabla (±0,030).
+- **Cambios respecto de logs `random`, grupo visible:** `popularity` pasa de −0,058 a 0,688; `item_mean` baja 0,017; `group_mean` casi no cambia; el DT sube 0,046 e IQL π con γ = 0, 0,032. Las dos π de IQL (0,736 y 0,737) superan al DT por 0,007–0,008 (más que la dispersión entre semillas) y quedan a 0,004–0,005 de `group_mean`, dentro del IC.
+- **Frente al sistema anterior:** el DT y las variantes de π lo superan por 0,11 o más en todas las condiciones. El margen más chico es el del máximo de Q con γ = 0,9 y grupo oculto: 0,03. Todas las líneas base, salvo `random`, también lo superan.
+- **Máximo de Q con grupo oculto:** con γ = 0,9 cae a 0,574 (±0,022); con γ = 0, a 0,656, con el mayor desvío entre semillas de la tabla (±0,023).
 - **Con warm-up 5:**
-  - Con grupo visible, el orden de las políticas es el mismo que sin warm-up, e IQL π sigue a 0,003 de `group_mean`.
-  - Con grupo oculto, el orden cambia: sin warm-up el DT es el mejor modelo; con warm-up 5 lo pasan las dos π de IQL. π mejora +0,037 con el warm-up y el DT +0,011. π empata con `popularity`, y `group_posterior` sigue arriba.
-  - El máximo de Q con γ = 0,9 y grupo oculto sube +0,066, pero sigue por debajo de las demás variantes y de `item_mean`.
-- **Frente a `item_mean` con grupo oculto:** la superan el DT y π con γ = 0,9 sin warm-up, y las dos π con warm-up 5. Con logs `random` ningún modelo la supera (Tabla 1). Ningún modelo supera a `group_posterior`.
+  - Con grupo visible, el orden de las políticas es el mismo que sin warm-up, salvo que las dos π intercambian lugares (diferencia ≤ 0,002). IQL π sigue a 0,004 de `group_mean`.
+  - Con grupo oculto, el orden cambia: sin warm-up el DT es el mejor modelo; con warm-up 5 lo pasan las dos π de IQL. π con γ = 0 mejora +0,046 con el warm-up y el DT +0,011. π empata con `popularity`, y `group_posterior` sigue arriba.
+  - El máximo de Q con γ = 0,9 y grupo oculto sube +0,071, pero sigue por debajo de las demás variantes y de `item_mean`.
+- **Frente a `item_mean` con grupo oculto:** sin warm-up la supera solo el DT; con warm-up 5, las dos π. Con logs `random` ningún modelo la supera (Tabla 1). Ningún modelo supera a `group_posterior`.
 - **Entre datasets** (valores de referencia de `protocolo/PROTOCOLO.md`, logs `random`): `item_mean` da 0,69 en Netflix y 0,42 en Goodreads; `group_mean` con grupo visible, 0,74 y 0,49; `popularity`, −0,06 y 0,04. En Netflix, con el preset `experto`, `item_mean` cae a 0,44 y `popularity` se mantiene en 0,69. Para comparar `mixto` entre datasets habría que correr las líneas base en Goodreads: `python -m protocolo.evaluar --dataset goodreads --logs mixto`.
-
 
 ---
 
@@ -169,11 +168,11 @@ Tablas y curvas de resultados que acompañan a `reporte.md`. Dataset Netflix, ev
 | γ | τ | β | π | máx. Q |
 |---:|---:|---:|---:|---:|
 | 0 | 0,7 | 3 | 0,606 | 0,617 |
-| **0** | **0,7** | **10** | **0,606** | 0,614 |
+| **0** | **0,7** | **10** | **0,609** | 0,617 |
 | 0 | 0,9 | 3 | 0,605 | 0,617 |
-| 0 | 0,9 | 10 | 0,604 | 0,616 |
+| 0 | 0,9 | 10 | 0,605 | 0,617 |
 | 0,9 | 0,7 | 3 | 0,605 | 0,604 |
-| 0,9 | 0,7 | 10 | 0,606 | 0,601 |
+| 0,9 | 0,7 | 10 | 0,609 | 0,604 |
 | 0,9 | 0,9 | 3 | 0,605 | 0,601 |
 | 0,9 | 0,9 | 10 | 0,604 | 0,601 |
 
@@ -181,11 +180,11 @@ DT: el retorno pedido se eligió con el mismo criterio. Con logs `random` ganó 
 
 **Observaciones de la Tabla 4** (interpretación en `reporte.md`, sección 4.2).
 
-- **π:** el rango entre configuraciones es 0,002, menor que la dispersión entre semillas observada en test (≈ 0,005).
-- **Máximo de Q con γ = 0:** las filas τ = 0,7 y τ = 0,9 con β = 3 dan exactamente el mismo valor (0,617). Las demás filas con γ = 0 varían entre 0,614 y 0,617.
-- **Máximo de Q con γ = 0,9:** 0,601–0,604, por debajo de todas las configuraciones con γ = 0.
+- **π:** el rango entre configuraciones es 0,005; la mejor es τ = 0,7 y β = 10, con γ = 0 y con γ = 0,9 (0,609). Con β = 3, los valores son iguales a los de la corrida anterior al arreglo del código (o difieren en menos de 0,0001).
+- **Máximo de Q con γ = 0:** las cuatro configuraciones dan exactamente el mismo valor (0,617).
+- **Máximo de Q con γ = 0,9:** depende de τ (0,604 con τ = 0,7 y 0,601 con τ = 0,9), pero no de β: las filas con β = 3 y β = 10 dan lo mismo.
 - **Pesos de AWR** (de las curvas): con β = 3, peso medio ≈ 1,2 y sin truncados. Con β = 10, el peso medio sube de 1,4 a 9,4 durante el entrenamiento y ≈ 4 % de los pesos se truncan en w_max = 100. L_π sube de 8,6 a 48.
-
+- **Antes del arreglo** (corrida del 24/11/2026), con γ = 0 las filas con β = 10 daban valores distintos entre sí y de los de β = 3 (0,614–0,616 frente a 0,617).
 
 ---
 
@@ -213,4 +212,4 @@ Semilla 0, sin recortes. Las semillas 1 y 2 están en Drive (`netflix_<logs>/<mo
 **Observaciones de la Figura 3** (interpretación en `reporte.md`, sección 4.2).
 
 - **γ = 0:** todo se estabiliza hacia la época 4. Q medio queda en 0,107 = (3,215 − 3)/2, la recompensa media centrada de los logs `random`; con `mixto`, en 0,365 = (3,73 − 3)/2.
-- **γ = 0,9:** Q y V medios siguen subiendo en la época 10: Q medio va de 0,16 a 1,22 con logs `random` y llega a 2,59 con `mixto`. La L_Q de train crece (0,27 → 0,36) y la de val baja levemente. Como referencia, la suma descontada con γ = 0,9 de la recompensa media centrada de `random`, sobre los pasos que faltan, da en promedio ≈ 0,65.
+- **γ = 0,9:** Q y V medios siguen subiendo en la época 10: Q medio va de 0,16 a 1,21 con logs `random` y llega a 2,59 con `mixto`. La L_Q de train crece (0,26 → 0,36) y la de val baja levemente. Como referencia, la suma descontada con γ = 0,9 de la recompensa media centrada de `random`, sobre los pasos que faltan, da en promedio ≈ 0,65. Las curvas son prácticamente iguales a las de la corrida anterior al arreglo: la falta de convergencia no se debía al recorte de gradientes.

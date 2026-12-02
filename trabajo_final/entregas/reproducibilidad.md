@@ -25,7 +25,7 @@ No se entregan los datos ni el código del protocolo, que vienen del repositorio
   - `comun.py`, `dt.py`, `iql.py`, `entrenar.py`, `evaluar_lotes.py`, `evaluar_modelo.py`, `experimentos.py` y `reporte.py`;
   - `empaquetar.py`, que genera el propio ZIP (`python -m modelos.empaquetar`);
   - `README.md`, con los comandos para ejecutar todo sin la notebook;
-  - `tests/`: no fuga del DT, alineación entre política y entrenamiento, expectil, gradientes separados, paso terminal y equivalencia del evaluador por lotes. Junto con `protocolo/tests` suman 53 tests, todos aprobados en Colab.
+  - `tests/`: no fuga del DT, alineación entre política y entrenamiento, expectil, gradientes separados, paso terminal, equivalencia del evaluador por lotes y, desde el 01/12/2026, que con γ = 0 los pesos de Q no dependan de τ ni de β. Junto con `protocolo/tests` suman 54 tests, todos aprobados (verificado localmente con el código corregido; la salida en Colab está en la notebook).
 
 **Cómo reproducir.**
 1. Abrir la notebook en Google Colab con un entorno de ejecución con GPU.
@@ -42,7 +42,14 @@ Al reiniciar el entorno de Colab, `/content` se borra: hay que volver a ejecutar
 
 Los resultados se escriben en Drive (variable `TP_OUTPUTS`). Si la sesión se corta, volver a ejecutar la misma celda retoma desde los checkpoints y evaluaciones ya guardados. Por eso, si se cambia el ZIP después de las corridas, los resultados de Drive no se recalculan solos; cualquier cambio de código posterior a una corrida se registra en la bitácora.
 
-Las corridas del 24/11/2026 tomaron el ZIP de un repositorio del grupo; después la notebook pasó a usar el ZIP subido a sus propios archivos. El `modelos.zip` que se entrega tiene que ser el mismo archivo que se usó en esas corridas. [VERIFICAR antes de entregar que el ZIP entregado coincide con el usado en las corridas.]
+**Historial de corridas y corrección de un error.**
+- **24/11/2026, primera corrida.** El ZIP se tomaba de un repositorio del grupo.
+- **Error detectado.** En el barrido de validación, con γ = 0 el máximo de Q daba valores distintos según β, cuando su objetivo (solo r) no depende de τ ni de β. La causa: `entrenar.py` aplicaba `clip_grad_norm_` sobre los parámetros de V, Q y π juntos, y con β = 10 el gradiente grande de π achicaba también el de Q y el de V. En el DT no tenía efecto, porque es una sola red.
+- **Corrección (01/12/2026).** Cada red de IQL se recorta por separado, y se agregó a `tests/test_modelos.py` un test que entrena Q con distintos τ y β y exige pesos idénticos. El test falla con el código anterior y pasa con el corregido.
+- **01/12/2026, corrida completa con el código corregido**, en una carpeta de Drive vacía: se volvieron a entrenar y evaluar todos los modelos, incluidos los barridos en validación. Ya con el ZIP subido a la notebook.
+- **Resultado.** El DT y las líneas base dieron exactamente lo mismo (mismas tablas y mismo return conditioning); cambiaron solo los resultados de IQL. La selección de hiperparámetros no cambió (γ = 0 y γ = 0,9 con τ = 0,7 y β = 10). Todos los números de `reporte.md` y `resultados.md` son de esta corrida.
+
+El `modelos.zip` que se entrega tiene que ser el usado el 01/12/2026, con `entrenar.py` y `tests/test_modelos.py` corregidos y sin copias de versiones anteriores dentro de `modelos/`. [VERIFICAR antes de entregar.]
 
 **Celdas y etapas.**
 
@@ -80,18 +87,19 @@ Las celdas 2, 3, 5, 6 y 7 ejecutan los módulos de `modelos/` por línea de coma
 
 **Versiones** (registradas en el `config.json` de cada corrida): Python 3.13.16, torch 2.14.1+cu130 (CUDA 13.0), numpy 2.4.6 y pandas 2.2.3, en Google Colab con GPU NVIDIA Tesla T4 (15 GB, driver 580.82.07).
 
-**Tiempos** (de `ejecucion.log` y las marcas de tiempo de los archivos; corrida del 24/11/2026):
+**Tiempos** (de `ejecucion.log` y las marcas de tiempo de los archivos; corrida del 01/12/2026):
 
 | Etapa | Duración aprox. |
 |---|---:|
-| Barrido del DT, logs `random` (1 entrenamiento + 36 evaluaciones en val) | 3 min |
-| Barrido de IQL, logs `random` (8 entrenamientos + 64 evaluaciones en val) | 10 min |
+| Barrido del DT, logs `random` (1 entrenamiento + 36 evaluaciones en val) | 4 min |
+| Barrido de IQL, logs `random` (8 entrenamientos + 64 evaluaciones en val) | 11 min |
 | Barrido del DT, logs `mixto` (incluye generar los logs `mixto`) | 6 min |
-| Tests | 0,5 min |
-| Final `random` (6 entrenamientos nuevos, líneas base y 3 × 52 evaluaciones en test: 13 políticas × 4 condiciones) | 29 min |
+| Final `random` (6 entrenamientos nuevos, líneas base y 3 × 52 evaluaciones en test: 13 políticas × 4 condiciones) | 30 min |
 | Final `mixto` (8 entrenamientos nuevos, líneas base y 3 × 20 evaluaciones en test) | 20 min |
-| **Total** | **≈ 70 min** |
+| **Total** | **≈ 75 min** |
 
-Cada entrenamiento tarda ≈ 2 min (DT) o ≈ 1 min (IQL). Cada evaluación de un modelo en una condición tarda ≈ 2–3 s con el evaluador por lotes.
+Los tests (≈ 0,5 min) corren en una celda de preparación y no quedan en `ejecucion.log`.
 
-**Uso de test.** Test se evaluó una sola vez por política, en las corridas `final`, sin `--force-eval`. La corrida `final` con logs `mixto` se lanzó dos veces; la segunda encontró las evaluaciones ya hechas ("Ya evaluado") y solo regeneró la tabla.
+Cada entrenamiento tarda ≈ 2 min (DT) o ≈ 1 min (IQL). La corrida del 24/11/2026 tardó lo mismo (≈ 70 min). Cada evaluación de un modelo en una condición tarda ≈ 2–3 s con el evaluador por lotes.
+
+**Uso de test.** Dentro de cada corrida, test se evaluó una sola vez por política, en las corridas `final`, sin `--force-eval`. Test se usó en dos corridas: la del 24/11/2026 y la del 01/12/2026, repetida para corregir el error de IQL. La segunda no cambió ninguna decisión tomada en validación: los hiperparámetros elegidos son los mismos, y el DT y las líneas base dieron resultados idénticos. El 01/12/2026, la corrida `final` con logs `random` se lanzó dos veces seguidas: la primera se interrumpió al empezar, sin entrenar ni evaluar nada.

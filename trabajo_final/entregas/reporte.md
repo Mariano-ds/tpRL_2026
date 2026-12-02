@@ -14,7 +14,8 @@ Se entrenaron un Decision Transformer (DT) y un Implicit Q-Learning (IQL) con lo
 - **Logs originales (aleatorios).** Ningún modelo supera a `group_mean` ni a `group_posterior`. El DT empata con `item_mean` y casi no distingue entre grupo visible y oculto: no personaliza. IQL sí personaliza, y su mejor variante es el **máximo de Q con γ = 0**, que supera a π.
 - **Return conditioning.** El DT sigue al retorno pedido casi sobre la diagonal hasta unos 80 y después se satura, aunque se le pidan valores fuera del soporte de train. Cada grupo tiene su propio techo y, a veces, su propio piso.
 - **Logs `mixto`.** Con grupo visible mejoran el DT e IQL π, que queda empatado con `group_mean`. Todas las variantes superan al sistema que generó los datos, algo que también logra `popularity`. El sesgo de selección cambia las líneas base, y el máximo de Q con γ = 0,9 colapsa con grupo oculto, un síntoma típico de error de extrapolación.
-- **γ = 0 frente a γ = 0,9.** γ > 0 sólo agrega bootstrapping y su error. El único valor secuencial es la información que se gana sobre el grupo.
+- **γ = 0 frente a γ = 0,9.** γ > 0 no aporta en ninguna condición: en este generador no hay valor secuencial que aprender.
+- **Corrección.** Un error en el recorte de gradientes de IQL, detectado en el barrido de validación, se corrigió y se volvieron a correr todos los experimentos. Los resultados de este reporte son los de la corrida corregida (sección 4.2).
 
 ---
 
@@ -175,7 +176,7 @@ L_π = E[ min(exp(β · (Q̄(s, a) − V(s))), w_max) · (−log π(a | s)) ]
 - **Recompensa:** está centrada y escalada como r' = (r − 3)/2, en el rango [−1, 1]. No cambia qué acción es mejor, pero fija la escala de las ventajas y, con ella, el efecto de β.
 - **Último paso:** es terminal (`not_done[-1] = 0`), con objetivo TD = r', sin bootstrapping.
 - **Red objetivo:** Q̄ se actualiza con promedio de Polyak (`lerp_`), Q̄ ← (1 − λ)·Q̄ + λ·Q con λ = 0,005, **después de cada paso de optimización**. Q̄ se usa para el objetivo de V y para las ventajas de AWR.
-- **Optimización:** tres Adam independientes (uno por red: V, Q y π), lr 3e-4, sin weight decay, lotes de 256 episodios, recorte de gradiente en 1,0 y 10 épocas. Se guarda el último checkpoint: las pérdidas no miden calidad, y la configuración se elige con el protocolo en validación.
+- **Optimización:** tres Adam independientes (uno por red: V, Q y π), lr 3e-4, sin weight decay, lotes de 256 episodios, recorte de la norma del gradiente en 1,0 **por red** y 10 épocas. Se guarda el último checkpoint: las pérdidas no miden calidad, y la configuración se elige con el protocolo en validación.
 - **Gradientes separados:**
   - Q̄(s, a) y los pesos de AWR se calculan bajo `no_grad`;
   - V(s') entra en L_Q con `detach()`;
@@ -192,9 +193,10 @@ L_π = E[ min(exp(β · (Q̄(s, a) − V(s))), w_max) · (−log π(a | s)) ]
 Se barrieron γ ∈ {0; 0,9} × τ ∈ {0,7; 0,9} × β ∈ {3; 10}, evaluando π y el máximo de Q con el promedio del normalizado en las cuatro condiciones (Tabla 4 de `resultados.md`).
 
 - **Configuración elegida:** γ = 0, τ = 0,7, β = 10, la mejor en π. Para comparar γ se mantuvo también la mejor con γ = 0,9 (τ = 0,7, β = 10).
-- **τ y β casi no influyen:** las diferencias entre configuraciones son menores que la dispersión entre semillas. Con β = 3, π es casi behavior cloning; con β = 10 es más selectiva sin quedar dominada por el truncado de los pesos. Con γ = 0, el máximo de Q ni siquiera depende de τ y β, porque el objetivo de Q es solo r y Q no recibe gradientes de V ni de π: las diferencias entre esas filas miden el ruido entre corridas que en teoría son iguales (probablemente operaciones no deterministas de la GPU).
+- **τ y β casi no influyen:** las diferencias entre configuraciones son del orden de la dispersión entre semillas. Con β = 3, π es casi behavior cloning; con β = 10 es más selectiva sin quedar dominada por el truncado de los pesos. Con γ = 0, el máximo de Q no depende de τ ni de β, porque el objetivo de Q es solo r y Q no recibe gradientes de V ni de π; con γ = 0,9 depende de τ, a través de V(s'), pero no de β. La Tabla 4 lo confirma.
 - **Las pérdidas no sirvieron para elegir:** L_π sube durante el entrenamiento porque los pesos de AWR se concentran, no porque π empeore.
-- **Curvas (Figura 3 de `resultados.md`):** con γ = 0 todo se estabiliza, y Q medio coincide con la recompensa media de los logs. Con γ = 0,9, Q y V siguen creciendo al final de las 10 épocas: el bootstrapping no convergió. Los resultados con γ = 0,9, en especial los del máximo de Q, salen de una Q a medio entrenar.
+- **Error detectado y corregido.** En la primera corrida (24/11/2026), el recorte de gradientes se aplicaba sobre los parámetros de V, Q y π juntos. Con β = 10, el gradiente grande de π achicaba también el de Q, y Q dependía de β, algo que la teoría descarta. Lo revelaron justamente las filas con γ = 0 de la Tabla 4. Se agregó un test que lo verifica, se recorta cada red por separado y se volvieron a entrenar y evaluar todos los modelos (detalle en `reproducibilidad.md`). El DT y las líneas base dieron exactamente lo mismo; en IQL los cambios son chicos, salvo con grupo oculto: con γ = 0, el máximo de Q mejoró con logs `random` y empeoró con `mixto` (Tablas 1 y 3).
+- **Curvas (Figura 3 de `resultados.md`):** con γ = 0 todo se estabiliza, y Q medio coincide con la recompensa media de los logs. Con γ = 0,9, Q y V siguen creciendo al final de las 10 épocas: el bootstrapping no convergió. Los resultados con γ = 0,9, en especial los del máximo de Q, salen de una Q a medio entrenar. Esto no dependía del recorte de gradientes: las curvas son las mismas antes y después del arreglo.
 
 ---
 
@@ -204,14 +206,14 @@ Los resultados con logs `random` están en las Tablas 1 (normalizado), 1b (hit r
 
 - **Ningún modelo supera a la mejor línea base.** `group_posterior` domina las cuatro condiciones. Con logs uniformes, el rating medio por grupo e ítem es un estimador insesgado y casi exacto, y esa línea base lo usa directamente.
 - **El DT no personaliza con logs aleatorios.** Empata con `item_mean`, con grupo visible y oculto, y la reproduce grupo por grupo. La acción registrada no depende del grupo, y la única señal que liga ítem, grupo y retorno (los ítems buenos para un grupo aparecen más en sus episodios de retorno alto) es débil. El DT aprende un ranking global.
-- **IQL personaliza, sobre todo el máximo de Q.** Con γ = 0, Q(s, a) es una regresión del rating esperado dado el estado, y su máximo equivale a un `group_mean` aprendido. Supera a π porque, con logs uniformes, todas las acciones están bien cubiertas en todos los estados y el riesgo de extrapolación casi no aparece. π queda atada a la distribución de comportamiento por la pérdida de AWR.
+- **IQL personaliza, sobre todo el máximo de Q,** que es el mejor modelo en las cuatro condiciones. Con γ = 0, Q(s, a) es una regresión del rating esperado dado el estado, y su máximo equivale a un `group_mean` aprendido. Supera a π porque, con logs uniformes, todas las acciones están bien cubiertas en todos los estados y el riesgo de extrapolación casi no aparece. π queda atada a la distribución de comportamiento por la pérdida de AWR.
 - **`popularity` queda por debajo del azar.** Con logs uniformes, la frecuencia no tiene información: la línea base recomienda siempre la misma lista arbitraria, y su resultado es varianza, no una señal aprendida.
 - **Con grupo oculto, ningún modelo supera a `item_mean` ni se acerca a `group_posterior`,** tampoco con warm-up 5. No aprendieron a inferir el grupo a partir de los ratings de la sesión. Por grupo (Tabla 1c), IQL π y el máximo de Q se inclinan hacia el grupo 4. **Hipótesis (sin verificar):**
   1. Las recompensas no se normalizan por grupo. En los estados sin grupo, V promedia sobre todos los grupos, así que las transiciones del grupo 4, que pone ratings altos, tienen ventajas positivas casi siempre, y exp(β·u) con β = 10 las amplifica. π "desconocido" termina imitando lo que le gusta al grupo 4.
   2. El group dropout (sección 3.1) puede ser insuficiente: el modelo puede tratar "desconocido" como un noveno grupo en lugar de inferirlo.
 
   Pruebas posibles, en validación: normalizar la recompensa por grupo, o reentrenar con más group dropout (por ejemplo 0,6), y comparar la condición de grupo oculto por grupo.
-- **γ = 0 frente a γ = 0,9.** No hay una ventaja consistente con π, y con el máximo de Q γ = 0,9 es peor y más inestable entre semillas. En este generador un ítem no cambia los ratings futuros: el único valor secuencial es la información sobre el grupo, y ninguna variante la explota. γ > 0 solo agrega bootstrapping y su error, con una Q que además no convergió.
+- **γ = 0 frente a γ = 0,9.** γ = 0,9 no mejora en ninguna condición: con π empata con grupo visible y es peor con grupo oculto, y con el máximo de Q es peor en las cuatro condiciones. En este generador un ítem no cambia los ratings futuros: el único valor secuencial es la información sobre el grupo, y ninguna variante la explota. γ > 0 solo agrega bootstrapping y su error, con una Q que además no convergió.
 - **π frente al máximo de Q.** Con logs uniformes, el máximo de Q es mejor o igual a π en todas las condiciones. La ventaja de π aparece recién con logs sesgados (sección 7).
 
 ---
@@ -238,11 +240,11 @@ Los resultados con logs `random` están en las Tablas 1 (normalizado), 1b (hit r
   - `group_mean` casi no cambia, porque condicionar por grupo elimina el sesgo.
 - **Entre datasets** (valores de referencia del protocolo; no se corrió Goodreads). `item_mean` rinde mucho mejor en Netflix que en Goodreads. Un ranking global sirve si los grupos coinciden en qué ítems son buenos, y en Netflix las correlaciones de gustos entre grupos son siempre positivas (sección 1.2). Con logs uniformes, `popularity` es una lista fija arbitraria en los dos datasets, y su signo depende del azar de cada catálogo.
 - **El DT ahora personaliza.** Las sesiones de retorno alto son las del sistema anterior explotando según el grupo, así que imitarlas significa elegir lo bueno para ese grupo.
-- **IQL π es el mejor modelo y empata con `group_mean`.** AWR parte de una política de comportamiento que ya es buena y la mejora reponderando por ventaja.
+- **Con grupo visible, IQL π es el mejor modelo y empata con `group_mean`,** con γ = 0 y con γ = 0,9. AWR parte de una política de comportamiento que ya es buena y la mejora reponderando por ventaja.
 - **Todos los modelos superan al sistema que generó los datos, igual que las líneas base.** Hay dos razones:
   1. Eligen de forma determinística el ítem de mayor puntaje, mientras que el sistema anterior muestrea con softmax(μ/τ).
   2. `mixto` mezcla sesiones de distinta calidad, incluidas aleatorias, que los métodos offline pueden recombinar.
-- **El máximo de Q con γ = 0,9 colapsa con grupo oculto.** Con logs sesgados, la cobertura por estado es despareja. Sin el grupo, Q sobreestima ítems poco cubiertos, el máximo los elige y el bootstrapping propaga el error. π, que se entrena solo con acciones registradas, no sufre este problema. Es el **error de extrapolación** que IQL evita al entrenar y que el máximo de Q reintroduce al recomendar.
+- **El máximo de Q con γ = 0,9 colapsa con grupo oculto.** Con logs sesgados, la cobertura por estado es despareja. Sin el grupo, Q sobreestima ítems poco cubiertos, el máximo los elige y el bootstrapping propaga el error. π con el mismo γ, que se entrena solo con acciones registradas, no sufre este problema. Es el **error de extrapolación** que IQL evita al entrenar y que el máximo de Q reintroduce al recomendar.
 
 ---
 
@@ -268,10 +270,9 @@ En las dos situaciones, el DT da un control explícito del retorno que ninguna v
 - El DT sigue al retorno pedido dentro del soporte y se satura arriba. Cada grupo tiene su propio techo y algunos tienen piso, así que el soporte relevante es el de cada grupo, no el global.
 - Con logs de un sistema anterior, ambos superan con amplitud a ese sistema y quedan a la par de `group_mean`.
 - Ninguno aprendió a inferir el grupo durante la sesión como lo hace `group_posterior`. Este es el principal margen de mejora.
-- La comparación γ = 0 frente a γ = 0,9 no es sólida, ya que en el primer caso se obtiene un valor convergente mientras que con γ = 0,9 Q y V siguen creciendo al final de las 10 épocas usadas. Esto sesga la comparación. Para obtener un resultado robusto, es necesario aumentar el número de épocas hasta estabilizar Q y V.
 
 **Límites.**
-- **Datos y simulador:** los datos son sintéticos y el rating depende solo del grupo y del ítem, sin efectos de orden. Los modelos entrenados no aprovechan el valor secuencial generado. Además, el simulador usa usuarios de test con ratings completos y no modela abandono, así que los resultados miden retorno simulado y no comportamiento real.
+- **Datos y simulador:** los datos son sintéticos y el rating depende solo del grupo y del ítem, sin efectos de orden. Por eso hay poco valor secuencial y γ > 0 no puede aportar. Además, el simulador usa usuarios de test con ratings completos y no modela abandono, así que los resultados miden retorno simulado y no comportamiento real.
 - **Selección e incertidumbre:**
   - La selección en validación es aproximada, porque su catálogo difiere del de test.
   - Los hiperparámetros de IQL para `mixto` se tomaron del barrido con `random`.
