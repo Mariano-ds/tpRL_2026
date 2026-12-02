@@ -152,6 +152,11 @@ Con logs uniformes IQL aprovecha mejor la información, porque $Q$ atribuye valo
 
 **Límites.** Los datos son sintéticos, con ratings que dependen solo del grupo y del ítem, y el simulador no modela abandono, por lo que los resultados miden retorno simulado y no comportamiento real. La validación es aproximada (su catálogo difiere del de test), los hiperparámetros de IQL para `mixto` provienen de `random`, y con 3 semillas y 200 usuarios por grupo las diferencias chicas no son concluyentes. Queda pendiente verificar la convergencia con $\gamma=0{,}9$, probar las hipótesis sobre el grupo oculto y evaluar otros datasets.
 
+**Uso de IA**
+Las celdas de acceso al repositorio y el código de los análisis de la exploración se elaboraron con Claude. Se verificaron las celdas con indicación de completar explícitamente (TODO) con Claude: test de no fuga, esqueleto de modelos DT e IQL. Además se revisó la implementación de máscaras y alineación de modelos. Finalmente se usó para estructurar el trabajo en su versión final para que sea modular y fácil de seguir.
+
+Inicialmente se interactuó via prompt con Claude para ir completando de a una celda a la vez. Luego de múltiples correcciones se acumularon errores de compatibilidad entre versiones de código en distintas celdas, problema que demoraba resolver a mano. Se cambió a un uso agéntico de Claude para compatibilizar las porciones de código generadas antes y darle mejor estructura al proyecto.
+
 ## REFERENCIAS
 
 - Afsar, M. M., Crump, T., & Far, B. (2022). Reinforcement learning based recommender systems: A survey. *ACM Computing Surveys, 55*(7).
